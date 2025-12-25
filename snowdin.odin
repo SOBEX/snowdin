@@ -28,48 +28,50 @@ main::proc(){
    raylib.SetWindowPosition(0,0)
    raylib.SetWindowSize(width,height+1)
    raylib.SetTargetFPS(60)
-   pixels:=make([]bool,width*height)
+   pixels_width:=width/100
+   pixels:=make([][2]c.int,pixels_width*height)
    for y in 0..<height{
-      for _ in 0..<width/100{
+      for i in 0..<pixels_width{
          x:=c.int(rand.int32_range(0,width))
-         pixels[y*width+x]=true
+         pixels[y*pixels_width+i]={x,y}
       }
    }
-   _wind:int=0
+   _wind:c.int=0
    first:=true
-   for !raylib.WindowShouldClose(){
-      when DO_DEBUG_TIME{
-         start:=time.tick_now()
-         defer fmt.println(raylib.GetFrameTime()*1000,time.tick_since(start))
-      }
-      _wind+=rand.int_range(-3,4)
-      if _wind<-30{
-         _wind+=1
-      }else if _wind>30{
-         _wind-=1
-      }
-      wind:=(_wind+5)/10
-      when DO_DEBUG_WIND{
-         fmt.println(_wind,wind)
-      }
-      copy(pixels[width:],pixels[:width*(height-1)])
-      for y in 1..<height{
-         slice.rotate_left(pixels[y*width:(y+1)*width],wind)
-      }
-      slice.fill(pixels[:width],false)
-      for _ in 0..<width/100{
-         x:=c.int(rand.int32_range(0,width))
-         pixels[x]=true
-      }
-      raylib.BeginDrawing()
-      raylib.ClearBackground(raylib.BLANK)
-      for y in 0..<height{
-         for x in 0..<width{
-            if pixels[y*width+x]{
-               raylib.DrawPixel(x,y,raylib.WHITE)
-            }
+   close:for{
+      for row in 0..<height{
+         row:=height-row-1
+         if raylib.WindowShouldClose(){
+            break close
          }
+         when DO_DEBUG_TIME{
+            start:=time.tick_now()
+            defer fmt.println(raylib.GetFrameTime()*1000,time.tick_since(start))
+         }
+         _wind+=rand.int32_range(-3,4)
+         if _wind<-30{
+            _wind+=1
+         }else if _wind>30{
+            _wind-=1
+         }
+         wind:=(_wind+5)/10
+         when DO_DEBUG_WIND{
+            fmt.println(_wind,wind)
+         }
+         for &pixel in pixels{
+            pixel.x=(pixel.x+wind)%%width
+            pixel.y+=1
+         }
+         for i in 0..<pixels_width{
+            x:=c.int(rand.int32_range(0,width))
+            pixels[row*pixels_width+i]={x,0}
+         }
+         raylib.BeginDrawing()
+         raylib.ClearBackground(raylib.BLANK)
+         for pixel in pixels{
+            raylib.DrawPixel(pixel.x,pixel.y,raylib.WHITE)
+         }
+         raylib.EndDrawing()
       }
-      raylib.EndDrawing()
    }
 }
